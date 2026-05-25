@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>碳足迹测算</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    background:linear-gradient(135deg,#f0f7e8 0%,#e0f0d0 100%);
+    min-height:100vh;display:flex;justify-content:center;align-items:center;
+    padding:16px;
+  }
+  .container{
+    width:100%;max-width:420px;
+    background:#fff;border-radius:24px;box-shadow:0 8px 40px rgba(45,138,78,0.12);
+    overflow:hidden;position:relative;min-height:600px;
+  }
+
+  /* === Header Banner === */
+  .banner{
+    background:linear-gradient(135deg,#1a6b3c,#2d8a4e,#43a047);
+    padding:20px 20px 16px;text-align:center;
+  }
+  .banner h1{
+    color:#fff;font-size:18px;font-weight:700;letter-spacing:2px;
+  }
+  .banner p{
+    color:rgba(255,255,255,0.85);font-size:12px;margin-top:4px;
+  }
+  .banner .sub{
+    display:inline-block;background:rgba(255,255,255,0.15);
+    border-radius:20px;padding:4px 14px;margin-top:6px;
+    color:#fff;font-size:11px;font-weight:500;
+  }
+
+  /* === Content Area === */
+  .content{padding:24px 20px 20px;}
+
+  /* === Progress Bar === */
+  .progress-wrap{margin-bottom:20px;}
+  .progress-labels{
+    display:flex;justify-content:space-between;font-size:11px;color:#999;margin-bottom:6px;
+  }
+  .progress-track{
+    height:6px;background:#e8f0e6;border-radius:3px;overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;background:linear-gradient(90deg,#43a047,#2d8a4e);
+    border-radius:3px;transition:width 0.5s ease;width:0%;
+  }
+
+  /* === Pages === */
+  .page{display:none;animation:fadeIn 0.4s ease;}
+  .page.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  /* === Question === */
+  .q-number{
+    display:inline-block;background:#e8f5e9;color:#2d8a4e;
+    font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;margin-bottom:12px;
+  }
+  .q-title{
+    font-size:17px;font-weight:600;color:#1a1a1a;line-height:1.5;margin-bottom:16px;
+  }
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{
+    background:#f8fbf6;border:1.5px solid #e0f0d0;border-radius:14px;
+    padding:14px 16px;cursor:pointer;transition:all 0.25s ease;
+    position:relative;
+  }
+  .option:active{transform:scale(0.98);}
+  .option:hover{border-color:#8bc34a;}
+  .option.selected{
+    border-color:#2d8a4e;background:#e8f5e9;box-shadow:0 0 0 2px rgba(45,138,78,0.15);
+  }
+  .option .label{
+    font-size:15px;font-weight:500;color:#1a1a1a;display:flex;align-items:center;gap:8px;
+  }
+  .option .label .tag{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:24px;height:24px;border-radius:12px;background:#e0f0d0;
+    font-size:12px;font-weight:600;color:#555;flex-shrink:0;
+  }
+  .option.selected .label .tag{background:#2d8a4e;color:#fff;}
+  .option .value{
+    font-size:12px;color:#999;margin-top:4px;margin-left:32px;
+  }
+  .option.selected .value{color:#2d8a4e;}
+
+  /* === Result Page === */
+  .result-header{text-align:center;padding:10px 0 16px;}
+  .result-badge{
+    font-size:48px;margin-bottom:8px;
+  }
+  .result-grade{
+    font-size:22px;font-weight:700;
+  }
+  .result-grade.green{color:#2d8a4e;}
+  .result-grade.yellow{color:#f9a825;}
+  .result-grade.red{color:#e53935;}
+  .result-carbon{
+    text-align:center;margin:12px 0;
+    padding:20px;background:linear-gradient(135deg,#f0f7e8,#e8f5e9);
+    border-radius:16px;
+  }
+  .result-carbon .num{
+    font-size:48px;font-weight:800;color:#1a6b3c;
+  }
+  .result-carbon .unit{
+    font-size:16px;color:#666;margin-top:2px;
+  }
+  .result-message{
+    background:#f8fbf6;border-radius:14px;padding:16px;margin:12px 0;
+    border-left:4px solid #2d8a4e;font-size:14px;line-height:1.7;color:#333;
+  }
+  .result-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+  .btn-primary{
+    background:linear-gradient(135deg,#2d8a4e,#43a047);color:#fff;border:none;
+    border-radius:14px;padding:14px;font-size:16px;font-weight:600;cursor:pointer;
+    transition:all 0.25s ease;text-align:center;
+  }
+  .btn-primary:active{transform:scale(0.97);opacity:0.9;}
+  .btn-secondary{
+    background:#fff;color:#2d8a4e;border:1.5px solid #2d8a4e;
+    border-radius:14px;padding:14px;font-size:14px;font-weight:500;cursor:pointer;
+    transition:all 0.25s ease;text-align:center;
+  }
+  .btn-secondary:active{transform:scale(0.97);}
+
+  /* === Poster Area === */
+  .poster-area{
+    margin-top:16px;padding:12px;background:linear-gradient(135deg,#fff8e1,#fff3e0);
+    border-radius:12px;border:1px dashed #ffcc02;text-align:center;
+  }
+  .poster-area .emoji{font-size:24px;}
+  .poster-area .text{font-size:12px;color:#8d6e00;margin-top:4px;line-height:1.5;}
+  .poster-area .date{font-size:11px;color:#b8860b;font-weight:500;margin-top:2px;}
+
+  /* === Footer === */
+  .footer{text-align:center;padding:12px 20px 16px;font-size:10px;color:#bbb;}
+
+  /* === Next Button (hidden by default, shown on select) === */
+  .next-btn{
+    display:none;margin-top:16px;
+  }
+  .next-btn.show{display:block;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Banner -->
+  <div class="banner">
+    <h1>🌍 碳足迹测算</h1>
+    <p>测测你的每日碳排放量</p>
+    <div class="sub">🏆 全国节能宣传周 · 绿色同行</div>
+  </div>
+
+  <div class="content">
+
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="progress-labels">
+        <span id="qProgress">第 1 题</span>
+        <span id="qTotal">共 5 题</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- === Page: Start === -->
+    <div class="page active" id="pageStart">
+      <div style="text-align:center;padding:30px 0 10px;">
+        <div style="font-size:64px;margin-bottom:16px;">🌱</div>
+        <h2 style="font-size:20px;color:#1a6b3c;margin-bottom:8px;">欢迎参与碳足迹测算</h2>
+        <p style="font-size:14px;color:#666;line-height:1.7;">完成 5 道日常行为选择题<br>生成你的 <strong>今日个人碳足迹</strong></p>
+      </div>
+      <div class="poster-area" style="margin:16px 0;">
+        <div class="emoji">🌿</div>
+        <div class="text"><strong>全国节能宣传周</strong><br>2025年6月15日 — 6月18日<br>绿色转型 · 节能攻坚</div>
+      </div>
+      <div style="margin-top:20px;">
+        <div class="btn-primary" onclick="goTo(1)" style="cursor:pointer;">开始测算 →</div>
+      </div>
+    </div>
+
+    <!-- === Page: Questions 1-5 === -->
+    <div class="page" id="page1">
+      <div class="q-number">第 1 题</div>
+      <div class="q-title">您今天的通勤方式是什么？</div>
+      <div class="options">
+        <div class="option" onclick="pick(1,0,this)">
+          <div class="label"><span class="tag">A</span>步行/骑行/公共交通</div>
+          <div class="value">碳排放 +0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(1,5.0,this)">
+          <div class="label"><span class="tag">B</span>驾燃油车（单人）</div>
+          <div class="value">碳排放 +5.0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(1,2.5,this)">
+          <div class="label"><span class="tag">C</span>驾燃油车（拼车）</div>
+          <div class="value">碳排放 +2.5 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(1,1.0,this)">
+          <div class="label"><span class="tag">D</span>驾新能源汽车</div>
+          <div class="value">碳排放 +1.0 kg CO₂</div>
+        </div>
+      </div>
+      <div class="next-btn" id="next1">
+        <div class="btn-primary" onclick="goTo(2)">下一题 →</div>
+      </div>
+    </div>
+
+    <div class="page" id="page2">
+      <div class="q-number">第 2 题</div>
+      <div class="q-title">您今天办公室空调设定温度为？</div>
+      <div class="options">
+        <div class="option" onclick="pick(2,0,this)">
+          <div class="label"><span class="tag">A</span>26℃ 及以上</div>
+          <div class="value">碳排放 +0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(2,1.5,this)">
+          <div class="label"><span class="tag">B</span>24—25℃</div>
+          <div class="value">碳排放 +1.5 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(2,3.0,this)">
+          <div class="label"><span class="tag">C</span>低于 24℃</div>
+          <div class="value">碳排放 +3.0 kg CO₂</div>
+        </div>
+      </div>
+      <div class="next-btn" id="next2">
+        <div class="btn-primary" onclick="goTo(3)">下一题 →</div>
+      </div>
+    </div>
+
+    <div class="page" id="page3">
+      <div class="q-number">第 3 题</div>
+      <div class="q-title">今天您办公室的照明和电子设备是否做到"人走电断"？</div>
+      <div class="options">
+        <div class="option" onclick="pick(3,0,this)">
+          <div class="label"><span class="tag">A</span>每次都做到</div>
+          <div class="value">碳排放 +0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(3,1.0,this)">
+          <div class="label"><span class="tag">B</span>基本做到，偶尔忘记关灯</div>
+          <div class="value">碳排放 +1.0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(3,2.5,this)">
+          <div class="label"><span class="tag">C</span>经常不关电脑/不关灯</div>
+          <div class="value">碳排放 +2.5 kg CO₂</div>
+        </div>
+      </div>
+      <div class="next-btn" id="next3">
+        <div class="btn-primary" onclick="goTo(4)">下一题 →</div>
+      </div>
+    </div>
+
+    <div class="page" id="page4">
+      <div class="q-number">第 4 题</div>
+      <div class="q-title">今天您办公用纸情况如何？</div>
+      <div class="options">
+        <div class="option" onclick="pick(4,0,this)">
+          <div class="label"><span class="tag">A</span>全程无纸化办公</div>
+          <div class="value">碳排放 +0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(4,0.5,this)">
+          <div class="label"><span class="tag">B</span>少量打印，双面使用</div>
+          <div class="value">碳排放 +0.5 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(4,1.5,this)">
+          <div class="label"><span class="tag">C</span>打印量较大，单面打印</div>
+          <div class="value">碳排放 +1.5 kg CO₂</div>
+        </div>
+      </div>
+      <div class="next-btn" id="next4">
+        <div class="btn-primary" onclick="goTo(5)">下一题 →</div>
+      </div>
+    </div>
+
+    <div class="page" id="page5">
+      <div class="q-number">第 5 题</div>
+      <div class="q-title">今天您的用餐餐具使用情况？</div>
+      <div class="options">
+        <div class="option" onclick="pick(5,0,this)">
+          <div class="label"><span class="tag">A</span>食堂就餐（消毒餐具/自带餐具）</div>
+          <div class="value">碳排放 +0 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(5,0.5,this)">
+          <div class="label"><span class="tag">B</span>使用可降解一次性餐具</div>
+          <div class="value">碳排放 +0.5 kg CO₂</div>
+        </div>
+        <div class="option" onclick="pick(5,1.5,this)">
+          <div class="label"><span class="tag">C</span>普通一次性餐具/塑料打包盒</div>
+          <div class="value">碳排放 +1.5 kg CO₂</div>
+        </div>
+      </div>
+      <div class="next-btn" id="next5">
+        <div class="btn-primary" onclick="showResult()">查看我的碳单 →</div>
+      </div>
+    </div>
+
+    <!-- === Page: Result === -->
+    <div class="page" id="pageResult">
+      <div class="result-header">
+        <div class="result-badge" id="resultBadge">🌿</div>
+        <div class="result-grade" id="resultGrade">低碳先锋</div>
+      </div>
+      <div class="result-carbon">
+        <div class="num" id="resultNum">0.0</div>
+        <div class="unit">kg CO₂ / 天</div>
+      </div>
+      <div class="result-message" id="resultMessage">
+        您的碳排放比平均水平低，请继续保持绿色低碳好习惯！
+      </div>
+
+      <!-- Poster Area -->
+      <div class="poster-area">
+        <div class="emoji">🌿</div>
+        <div class="text">
+          <strong>全国节能宣传周 · 6.15—6.18</strong><br>
+          绿色转型 · 节能攻坚<br>
+          <span style="font-size:10px;color:#999;">参与碳足迹测算，晒朋友圈领精美礼品 🎁</span>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <div class="btn-primary" onclick="shareTips()">📱 截图发朋友圈 →</div>
+        <div class="btn-secondary" onclick="resetQuiz()">🔄 重新测试</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">© 2025 碳足迹测算 · 全国节能宣传周</div>
+</div>
+
+<script>
+// ===== State =====
+let answers = []; // index 0-4
+let currentPage = 0; // 0=start, 1-5=questions, 6=result
+
+// ===== Grade Config =====
+const GRADES = [
+  {max:3.5, badge:'🏆', title:'低碳先锋', color:'green',
+   msg:'给您点赞！👍 您的碳排放比平均水平低，请继续保持绿色低碳好习惯！'},
+  {max:7.0, badge:'🌿', title:'中等水平', color:'yellow',
+   msg:'您的碳足迹处于中等水平 🌱 节约用电、绿色出行还能做得更好哦！'},
+  {max:999, badge:'⚠️', title:'高碳警示', color:'red',
+   msg:'注意啦！您的碳排放有点高 💪 试试多步行、少开空调，一起来做低碳达人！'}
+];
+
+// ===== Pick Answer =====
+function pick(qNum, value, el) {
+  const page = document.getElementById('page'+qNum);
+  // Deselect all
+  page.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  // Select this one
+  el.classList.add('selected');
+  // Store
+  answers[qNum-1] = value;
+  // Show next button
+  const next = document.getElementById('next'+qNum);
+  next.classList.add('show');
+}
+
+// ===== Navigation =====
+function goTo(num) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  // Show target
+  const page = document.getElementById('page'+num);
+  if (page) {page.classList.add('active'); page.style.animation = 'none'; void page.offsetHeight; page.style.animation = '';}
+  // Update progress
+  currentPage = num;
+  const pct = ((num-1) / 5 * 100);
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('qProgress').textContent = '第 '+num+' 题';
+}
+
+// ===== Show Result =====
+function showResult() {
+  // If Q5 not answered, check
+  if (answers[4] === undefined) {
+    // Pick last option as default
+    const lastOpt = document.querySelector('#page5 .option:last-child');
+    if (lastOpt) lastOpt.click();
+  }
+
+  const total = answers.reduce((s,v) => s + (v||0), 0).toFixed(1);
+  let grade = GRADES[0];
+  for (let g of GRADES) {
+    if (total <= g.max) { grade = g; break; }
+  }
+
+  // Fill result
+  document.getElementById('resultNum').textContent = total;
+  document.getElementById('resultBadge').textContent = grade.badge;
+  const gradeEl = document.getElementById('resultGrade');
+  gradeEl.textContent = grade.title;
+  gradeEl.className = 'result-grade '+grade.color;
+  document.getElementById('resultMessage').textContent = grade.msg;
+
+  // Show result page
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const rp = document.getElementById('pageResult');
+  rp.classList.add('active'); rp.style.animation = 'none'; void rp.offsetHeight; rp.style.animation = '';
+  currentPage = 6;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('qProgress').textContent = '已完成 ✨';
+}
+
+// ===== Share Tip =====
+function shareTips() {
+  alert('📱 长按截图保存本页面\n然后发到朋友圈 📸\n\n到线下活动展台出示朋友圈\n即可领取精美礼品 🎁');
+}
+
+// ===== Reset =====
+function resetQuiz() {
+  answers = [];
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  document.querySelectorAll('.next-btn').forEach(n => n.classList.remove('show'));
+  goTo(0);
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pageStart').classList.add('active');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('qProgress').textContent = '第 1 题';
+}
+</script>
+</body>
+</html>
